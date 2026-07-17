@@ -1,26 +1,17 @@
-from app.database import get_balance, deduct_credit
+from app.database import try_deduct_credit
 
 
-def process_billing(customer_id, billable):
+def charge_if_billable(customer_id: str, billable: bool) -> bool:
+    """
+    Charge-on-success billing.
 
+    Returns True if the outcome is settled and the caller should return the
+    normal canonical response (nothing was owed, or the charge succeeded).
+
+    Returns False only when billable=True and the customer had insufficient
+    balance -- the caller should respond with IDTO_402 and charge nothing.
+    Non-billable outcomes (IDTO_103 / 408 / 500) never touch the balance.
+    """
     if not billable:
-        return {
-            "success": True,
-            "message": "No billing required."
-        }
-
-    balance = get_balance(customer_id)
-
-    if balance is None or balance < 1:
-        return {
-            "success": False,
-            "idto_code": "IDTO_402",
-            "message": "Insufficient balance."
-        }
-
-    deduct_credit(customer_id)
-
-    return {
-        "success": True,
-        "message": "Billing successful."
-    }
+        return True
+    return try_deduct_credit(customer_id)

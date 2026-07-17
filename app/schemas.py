@@ -1,19 +1,24 @@
+from typing import Literal, Optional
+
 from pydantic import BaseModel
 
 
 class PANVerificationRequest(BaseModel):
     customer_id: str
+    pan: str
     vendor: str
-    scenario: str
+
+
+class VerificationResult(BaseModel):
+    pan: str
+    name: Optional[str] = None
+    pan_status: Optional[Literal["VALID", "INVALID", "NOT_FOUND"]] = None
+    aadhaar_seeded: Optional[bool] = None
 
 
 class CanonicalResponse(BaseModel):
-    success: bool
-    pan_number: str | None = None
-    full_name: str | None = None
+    status: Literal["success", "failure"]
     message: str
-
-
-class ErrorResponse(BaseModel):
-    success: bool = False
-    message: str
+    idto_code: str
+    billable: bool
+    result: VerificationResult
